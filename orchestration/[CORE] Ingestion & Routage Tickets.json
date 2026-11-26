@@ -20,7 +20,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const MOTS_CLES = ['panne', 'bloquant', 'urgent'];\n\nreturn $input.all().flatMap(item => {\n  const { type, record, old_record } = item.json.body ?? {};\n  if (!record) return [];\n\n  if (type === 'UPDATE') {\n    if (old_record?.statut === record.statut) return []; \n    return [{\n      json: {\n        evenement: 'UPDATE',\n        ticket_id: record.id,\n        titre: record.titre.trim(),\n        ancien_statut: old_record?.statut,\n        nouveau_statut: record.statut,\n      },\n    }];\n  }\n\n  if (type !== 'INSERT') return [];\n\n  const titre = record.titre.trim();\n  const titreMin = titre.toLowerCase();\n\n  return [{\n    json: {\n      evenement: 'INSERT',\n      ticket_id: record.id,\n      organisation_id: record.organisation_id,\n      titre,\n      description: record.description,\n      priorite: record.priorite,\n      alerte_immediate:\n        record.priorite === 'critique' ||\n        MOTS_CLES.some(mot => titreMin.includes(mot)),\n    },\n  }];\n});"
+        "jsCode": "const MOTS_CLES = ['panne', 'bloquant', 'urgent'];\n\nreturn $input.all().flatMap(item => {\n  const { type, table, record, old_record } = item.json.body ?? {};\n  if (!record) return [];\n\n  if (type === 'UPDATE') {\n    if (old_record?.statut === record.statut) return []; \n    return [{\n      json: {\n        evenement: 'UPDATE',\n        ticket_id: record.id,\n        titre: record.titre.trim(),\n        ancien_statut: old_record?.statut,\n        nouveau_statut: record.statut,\n      },\n    }];\n  }\n\n  if (type !== 'INSERT') return [];\n\n  const titre = record.titre.trim();\n  const titreMin = titre.toLowerCase();\n\n  return [{\n    json: {\n      evenement: 'INSERT',\n      idempotency_key: `${table}:${record.id}:${type}:${record.statut}`,\n      ticket_id: record.id,\n      organisation_id: record.organisation_id,\n      titre,\n      description: record.description,\n      priorite: record.priorite,\n      alerte_immediate:\n        record.priorite === 'critique' ||\n        MOTS_CLES.some(mot => titreMin.includes(mot)),\n    },\n  }];\n});"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -67,28 +67,6 @@
     },
     {
       "parameters": {
-        "authentication": "webhook",
-        "content": "=sorry pour le spam ^-^\n",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.discord",
-      "typeVersion": 2,
-      "position": [
-        1120,
-        -208
-      ],
-      "id": "dc705ebc-7f6c-479d-b706-a4715cc1c12a",
-      "name": "Discord",
-      "webhookId": "d2d28097-b3a3-4208-b23d-1a2896cf09c1",
-      "credentials": {
-        "discordWebhookApi": {
-          "id": "b41UWdvTXPITOuXm",
-          "name": "Discord Webhook account"
-        }
-      }
-    },
-    {
-      "parameters": {
         "method": "PATCH",
         "url": "=https://vkblumvmnqowirdcuoiz.supabase.co/rest/v1/tickets?id=eq.{{ $json.ticket_id }}",
         "authentication": "genericCredentialType",
@@ -125,6 +103,8 @@
       ],
       "id": "1217d1dc-c059-423f-857f-b806e1cc0782",
       "name": "HTTP PATCH FALSE",
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
       "credentials": {
         "httpHeaderAuth": {
           "id": "UmHVgWeoYZAMO0Ff",
@@ -170,32 +150,12 @@
       ],
       "id": "92ba8f80-ee24-4e8f-96bc-ce28d7bbffdf",
       "name": "HTTP FALSE TRUE",
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
       "credentials": {
         "httpHeaderAuth": {
           "id": "UmHVgWeoYZAMO0Ff",
           "name": "Header Auth account"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "authentication": "webhook",
-        "content": "=test du faux hihi",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.discord",
-      "typeVersion": 2,
-      "position": [
-        1120,
-        -16
-      ],
-      "id": "1a0bf1d3-6e2c-4cd5-9902-5e3f71c93ae0",
-      "name": "Discord False",
-      "webhookId": "d2d28097-b3a3-4208-b23d-1a2896cf09c1",
-      "credentials": {
-        "discordWebhookApi": {
-          "id": "b41UWdvTXPITOuXm",
-          "name": "Discord Webhook account"
         }
       }
     },
@@ -267,25 +227,195 @@
     },
     {
       "parameters": {
-        "authentication": "webhook",
-        "content": "=test mise à jours UwU",
+        "workflowId": {
+          "__rl": true,
+          "value": "5s89n7aB1Kx4QMV2",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/5s89n7aB1Kx4QMV2",
+          "cachedResultName": "[SUB] Audit & Notification"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "workflow_name": "={{ $workflow.name }}",
+            "ticket_id": "={{ $('Code in JavaScript').first().json.ticket_id }}",
+            "statut": "success",
+            "details": "={{ { priorite: $('Code in JavaScript').first().json.priorite, alerte_immediate: true } }}",
+            "alert_message": "=🚨 Ticket critique : {{ $('Code in JavaScript').first().json.titre }} ({{ $('Code in JavaScript').first().json.ticket_id }}) priorité {{ $('Code in JavaScript').first().json.priorite }}",
+            "idempotency_key": "={{ $('Code in JavaScript').first().json.idempotency_key }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "idempotency_key",
+              "displayName": "idempotency_key",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "workflow_name",
+              "displayName": "workflow_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "ticket_id",
+              "displayName": "ticket_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "statut",
+              "displayName": "statut",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "details",
+              "displayName": "details",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": false
+            },
+            {
+              "id": "alert_message",
+              "displayName": "alert_message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
         "options": {}
       },
-      "type": "n8n-nodes-base.discord",
-      "typeVersion": 2,
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
       "position": [
-        608,
-        192
+        1120,
+        -208
       ],
-      "id": "0b0b8f25-b20c-4cb8-9eeb-ead64224ad80",
-      "name": "Discord UPDATE",
-      "webhookId": "d2d28097-b3a3-4208-b23d-1a2896cf09c1",
-      "credentials": {
-        "discordWebhookApi": {
-          "id": "b41UWdvTXPITOuXm",
-          "name": "Discord Webhook account"
-        }
-      }
+      "id": "ac049607-3fdd-4ce8-8558-08a06adbb306",
+      "name": "Audit critique"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "5s89n7aB1Kx4QMV2",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/5s89n7aB1Kx4QMV2",
+          "cachedResultName": "[SUB] Audit & Notification"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "workflow_name": "={{ $workflow.name }}",
+            "ticket_id": "={{ $('Code in JavaScript').first().json.ticket_id }}",
+            "statut": "success",
+            "details": "={{ { priorite: $('Code in JavaScript').first().json.priorite, alerte_immediate: false } }}",
+            "alert_message": "=",
+            "idempotency_key": "={{ $('Code in JavaScript').first().json.idempotency_key }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "idempotency_key",
+              "displayName": "idempotency_key",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "workflow_name",
+              "displayName": "workflow_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "ticket_id",
+              "displayName": "ticket_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "statut",
+              "displayName": "statut",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "details",
+              "displayName": "details",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": false
+            },
+            {
+              "id": "alert_message",
+              "displayName": "alert_message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        1120,
+        -16
+      ],
+      "id": "e2e69d63-1699-40ac-b9fa-618d77b32ecb",
+      "name": "Audit nominal"
     }
   ],
   "pinData": {},
@@ -334,7 +464,7 @@
       "main": [
         [
           {
-            "node": "Discord False",
+            "node": "Audit nominal",
             "type": "main",
             "index": 0
           }
@@ -345,7 +475,7 @@
       "main": [
         [
           {
-            "node": "Discord",
+            "node": "Audit critique",
             "type": "main",
             "index": 0
           }
@@ -361,27 +491,24 @@
             "index": 0
           }
         ],
-        [
-          {
-            "node": "Discord UPDATE",
-            "type": "main",
-            "index": 0
-          }
-        ]
+        []
       ]
     }
   },
   "active": true,
   "settings": {
     "executionOrder": "v1",
-    "binaryMode": "separate"
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "b81h9mhCBdn9iaaN",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
   },
-  "versionId": "98790f64-0305-448a-83c7-62f0d95444b9",
+  "versionId": "3115a762-0004-49ae-983d-4d6866289e95",
   "meta": {
-    "templateCredsSetupCompleted": true,
-    "instanceId": "01c8304b2e1468297d47c393393f5eab584e446e4ffe43a99d587e01da22c624"
+    "templateCredsSetupCompleted": true
   },
-  "nodeGroups": [],
   "id": "kY6dSpMIonDucTzQ",
-  "tags": []
+  "tags": [],
+  "nodeGroups": []
 }

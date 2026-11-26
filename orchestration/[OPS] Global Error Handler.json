@@ -1,0 +1,124 @@
+{
+  "name": "[OPS] Global Error Handler",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -64
+      ],
+      "id": "9c10536f-1b65-49b8-a3b6-cff73da3c6bc",
+      "name": "Error Trigger"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Payload Error Trigger → colonnes de public.error_logs, sans jamais planter sur un champ absent\nreturn $input.all().map(item => {\n  const { execution, workflow } = item.json ?? {};\n\n  return {\n    json: {\n      execution_id: String(execution?.id ?? 'unknown'),\n      workflow_name: workflow?.name ?? 'unknown',\n      failed_node: execution?.lastNodeExecuted ?? execution?.error?.node?.name ?? 'unknown',\n      error_message: execution?.error?.message ?? 'unknown',\n      payload_snapshot: item.json ?? {},\n    },\n  };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        -64
+      ],
+      "id": "614c0bb1-83af-477e-8ce2-217dca2c3094",
+      "name": "Normalisation erreur"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://vkblumvmnqowirdcuoiz.supabase.co/rest/v1/error_logs",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        448,
+        32
+      ],
+      "id": "965ec58e-b4af-4d47-992f-6bd7cd3b63e3",
+      "name": "Archive DLQ",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "UmHVgWeoYZAMO0Ff",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "webhook",
+        "content": "=🔥 Crash {{ $json.workflow_name }} | exec {{ $json.execution_id }} | nœud {{ $json.failed_node }} : {{ $json.error_message }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.discord",
+      "typeVersion": 2,
+      "position": [
+        448,
+        -160
+      ],
+      "id": "cd002239-0921-4dc7-8771-842cc2d4ef1d",
+      "name": "Alerte astreinte",
+      "webhookId": "95c683cd-21c3-4406-b161-af6184509be4",
+      "credentials": {
+        "discordWebhookApi": {
+          "id": "b41UWdvTXPITOuXm",
+          "name": "Discord Webhook account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Normalisation erreur",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalisation erreur": {
+      "main": [
+        [
+          {
+            "node": "Alerte astreinte",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Archive DLQ",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alerte astreinte": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "fdada19b-7a09-4d78-9bde-96061d33a3fc",
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "id": "b81h9mhCBdn9iaaN",
+  "tags": [],
+  "nodeGroups": []
+}

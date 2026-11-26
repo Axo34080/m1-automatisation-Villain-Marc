@@ -1,0 +1,275 @@
+{
+  "name": "[SUB] Audit & Notification",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "idempotency_key"
+            },
+            {
+              "name": "workflow_name"
+            },
+            {
+              "name": "ticket_id"
+            },
+            {
+              "name": "statut"
+            },
+            {
+              "name": "details",
+              "type": "object"
+            },
+            {
+              "name": "alert_message"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        -64
+      ],
+      "id": "928bfab1-729b-462a-987a-1038c7b99929",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://vkblumvmnqowirdcuoiz.supabase.co/rest/v1/workflow_logs?on_conflict=idempotency_key",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Prefer",
+              "value": "resolution=merge-duplicates,return=representation"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  idempotency_key: $json.idempotency_key,\n  workflow_name: $json.workflow_name,\n  ticket_id: $json.ticket_id || null,\n  statut: $json.statut,\n  details: $json.details ?? {},\n}) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        224,
+        -64
+      ],
+      "id": "be81b67d-24bf-4424-908b-e547ec52344f",
+      "name": "Upsert workflow_logs",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "UmHVgWeoYZAMO0Ff",
+          "name": "Header Auth account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "c64890e7-d69f-4bca-b490-8fbf5b58f146",
+              "leftValue": "={{ $('When Executed by Another Workflow').first().json.alert_message }}",
+              "rightValue": "={{ $('When Executed by Another Workflow').first().json.alert_message }}",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "d8ce72ba-d58f-4810-bd21-4ce764778535",
+              "leftValue": "",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        448,
+        -64
+      ],
+      "id": "62db45ba-3ece-48ec-a5e2-aa62f8379995",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "authentication": "webhook",
+        "content": "={{ $('When Executed by Another Workflow').first().json.alert_message }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.discord",
+      "typeVersion": 2,
+      "position": [
+        672,
+        -144
+      ],
+      "id": "4f371ef2-68d5-476e-8b62-0473b034419f",
+      "name": "Discord",
+      "webhookId": "85d3eb5e-d105-4f98-9b16-aaae8d02338f",
+      "retryOnFail": false,
+      "credentials": {
+        "discordWebhookApi": {
+          "id": "b41UWdvTXPITOuXm",
+          "name": "Discord Webhook account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a6304fe4-bece-4d91-bf5c-78b3e3319567",
+              "name": "audit_ok",
+              "value": "={{ !$('Upsert workflow_logs').first().json.error }}",
+              "type": "boolean"
+            },
+            {
+              "id": "e1cfb5dd-4115-48ee-936e-c31af1b3f615",
+              "name": "notification_ok",
+              "value": true,
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        896,
+        -192
+      ],
+      "id": "5e92f126-3374-419e-b4cd-f2cb6d3acaee",
+      "name": "Bilan notifié"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "3a14357e-42b4-4714-b1fb-a89db69cc257",
+              "name": "audit_ok",
+              "value": "={{ !$('Upsert workflow_logs').first().json.error }}",
+              "type": "boolean"
+            },
+            {
+              "id": "c7bacec0-c04c-4f21-b764-37fb238b6fcd",
+              "name": "notification_ok",
+              "value": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        896,
+        32
+      ],
+      "id": "e601e9a7-87f1-414d-a31d-dc8819dcb3da",
+      "name": "Bilan non notifié"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Upsert workflow_logs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert workflow_logs": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Discord",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Bilan non notifié",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Discord": {
+      "main": [
+        [
+          {
+            "node": "Bilan notifié",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Bilan non notifié",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "eb772882-faaf-4c56-a79d-a696a45c17b9",
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "id": "5s89n7aB1Kx4QMV2",
+  "tags": [],
+  "nodeGroups": []
+}
