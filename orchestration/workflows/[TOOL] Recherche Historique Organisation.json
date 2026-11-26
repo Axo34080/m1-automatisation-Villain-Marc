@@ -1,0 +1,98 @@
+{
+  "name": "[TOOL] Recherche Historique Organisation",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "organisation_id"
+            },
+            {
+              "name": "exclude_ticket_id"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -192,
+        48
+      ],
+      "id": "9c30fa64-d4c5-40b5-b4f9-872d454a7a25",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "url": "=https://vkblumvmnqowirdcuoiz.supabase.co/rest/v1/tickets?organisation_id=eq.{{ $json.organisation_id }}&order=created_at.desc&limit=6&select=id,titre,priorite,statut,created_at",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        32,
+        48
+      ],
+      "id": "e67acc29-089c-4dcc-8fa5-e131f398121f",
+      "name": "HTTP Request",
+      "alwaysOutputData": true,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "UmHVgWeoYZAMO0Ff",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const exclude = $('When Executed by Another Workflow').first().json.exclude_ticket_id;\n\nconst incidents = $input.all()\n  .map(item => item.json)\n  .filter(t => t.id && t.id !== exclude)\n  .slice(0, 5);\n\nreturn [{ json: { count: incidents.length, incidents } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        256,
+        48
+      ],
+      "id": "c69a498f-b90e-461d-905e-08b3a3e6a95d",
+      "name": "Code in JavaScript"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "02e96935-440d-4f35-98f3-c07138468b68",
+  "meta": null,
+  "id": "8Cb00PIKTSUr1E1l",
+  "tags": [],
+  "nodeGroups": []
+}
