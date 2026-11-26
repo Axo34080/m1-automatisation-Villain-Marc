@@ -12,7 +12,7 @@
       "typeVersion": 2.2,
       "position": [
         0,
-        -112
+        -16
       ],
       "id": "b55c7feb-2ae1-4fd6-9c6d-a4f19c4cd97d",
       "name": "[CORE] Ingestion & Routage Tickets",
@@ -26,7 +26,7 @@
       "typeVersion": 2,
       "position": [
         224,
-        -112
+        -16
       ],
       "id": "fa2e6740-a84a-4d5f-abd8-9a93f4e5a1e7",
       "name": "Code in JavaScript"
@@ -43,7 +43,7 @@
           "conditions": [
             {
               "id": "8034339b-744e-4c8a-950a-b12373c85cfa",
-              "leftValue": "={{ $json.alerte_immediate }}",
+              "leftValue": "={{ $('Code in JavaScript').first().json.alerte_immediate }}",
               "rightValue": "",
               "operator": {
                 "type": "boolean",
@@ -59,7 +59,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
       "position": [
-        672,
+        1120,
         -112
       ],
       "id": "5f92476f-ca5a-423c-800f-0841d9305a0a",
@@ -68,7 +68,7 @@
     {
       "parameters": {
         "method": "PATCH",
-        "url": "=https://vkblumvmnqowirdcuoiz.supabase.co/rest/v1/tickets?id=eq.{{ $json.ticket_id }}",
+        "url": "=https://vkblumvmnqowirdcuoiz.supabase.co/rest/v1/tickets?id=eq.{{ $('Code in JavaScript').first().json.ticket_id }}",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "sendHeaders": true,
@@ -98,7 +98,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        896,
+        1344,
         -16
       ],
       "id": "1217d1dc-c059-423f-857f-b806e1cc0782",
@@ -115,7 +115,7 @@
     {
       "parameters": {
         "method": "PATCH",
-        "url": "=https://vkblumvmnqowirdcuoiz.supabase.co/rest/v1/tickets?id=eq.{{ $json.ticket_id }}",
+        "url": "=https://vkblumvmnqowirdcuoiz.supabase.co/rest/v1/tickets?id=eq.{{ $('Code in JavaScript').first().json.ticket_id }}",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "sendHeaders": true,
@@ -145,7 +145,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        896,
+        1344,
         -208
       ],
       "id": "92ba8f80-ee24-4e8f-96bc-ce28d7bbffdf",
@@ -173,7 +173,7 @@
                 },
                 "conditions": [
                   {
-                    "leftValue": "={{ $json.evenement }}",
+                    "leftValue": "={{ $('Code in JavaScript').first().json.evenement }}",
                     "rightValue": "INSERT",
                     "operator": {
                       "type": "string",
@@ -198,7 +198,7 @@
                 "conditions": [
                   {
                     "id": "1c4d1077-0339-475d-a6bf-237c397ceaa4",
-                    "leftValue": "={{ $json.evenement }}",
+                    "leftValue": "={{ $('Code in JavaScript').first().json.evenement }}",
                     "rightValue": "UPDATE",
                     "operator": {
                       "type": "string",
@@ -219,7 +219,7 @@
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.4,
       "position": [
-        448,
+        896,
         -112
       ],
       "id": "c8d3a254-a1b2-4168-b811-b5aecf5a1159",
@@ -315,7 +315,7 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.4,
       "position": [
-        1120,
+        1568,
         -208
       ],
       "id": "ac049607-3fdd-4ce8-8558-08a06adbb306",
@@ -411,11 +411,79 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.4,
       "position": [
-        1120,
+        1568,
         -16
       ],
       "id": "e2e69d63-1699-40ac-b9fa-618d77b32ecb",
       "name": "Audit nominal"
+    },
+    {
+      "parameters": {
+        "url": "=https://vkblumvmnqowirdcuoiz.supabase.co/rest/v1/workflow_logs?idempotency_key=eq.{{ $json.idempotency_key }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        448,
+        -16
+      ],
+      "id": "9b2d6afb-ff69-49ff-b76f-14a38f9144ad",
+      "name": "GET workflow_logs",
+      "alwaysOutputData": true,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "UmHVgWeoYZAMO0Ff",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "89d92a1e-8a82-4d5c-8252-aab891a02e43",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        672,
+        -16
+      ],
+      "id": "239a9529-d628-463f-9155-ae2f2e6115fc",
+      "name": "Inédit ?"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        896,
+        80
+      ],
+      "id": "c47faf21-761d-4593-9ed9-40ccfcbaa0ef",
+      "name": "No Operation, do nothing"
     }
   ],
   "pinData": {},
@@ -435,7 +503,7 @@
       "main": [
         [
           {
-            "node": "Switch",
+            "node": "GET workflow_logs",
             "type": "main",
             "index": 0
           }
@@ -493,6 +561,35 @@
         ],
         []
       ]
+    },
+    "GET workflow_logs": {
+      "main": [
+        [
+          {
+            "node": "Inédit ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Inédit ?": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No Operation, do nothing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "active": true,
@@ -504,7 +601,7 @@
     "callerPolicy": "workflowsFromSameOwner",
     "availableInMCP": false
   },
-  "versionId": "3115a762-0004-49ae-983d-4d6866289e95",
+  "versionId": "f2af42c5-003c-45b7-858b-7c532c4ab400",
   "meta": {
     "templateCredsSetupCompleted": true
   },
