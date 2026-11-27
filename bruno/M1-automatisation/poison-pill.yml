@@ -6,7 +6,7 @@ info:
 http:
   method: POST
   # URL du tunnel : à mettre à jour à chaque relance de cloudflared
-  url: "https://aware-takes-specializing-card.trycloudflare.com/webhook/ticket-webhook."
+  url: "https://generates-undergraduate-independently-mountain.trycloudflare.com/webhook/ticket-webhook."
   body:
     type: json
     data: |
