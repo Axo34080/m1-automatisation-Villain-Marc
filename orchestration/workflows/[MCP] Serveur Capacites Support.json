@@ -1,0 +1,206 @@
+{
+  "name": "[MCP] Serveur Capacites Support",
+  "nodes": [
+    {
+      "parameters": {
+        "authentication": "bearerAuth",
+        "path": "capacites-support"
+      },
+      "type": "@n8n/n8n-nodes-langchain.mcpTrigger",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "56aeb018-0265-4198-bcb5-c3093cbd443e",
+      "name": "MCP Server Trigger",
+      "webhookId": "d6846ca7-250d-418b-9561-e7cd955e4ff5",
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "NliVWf2nhsDOrPKf",
+          "name": "Bearer Auth account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "description": "Renvoie le bilan des incidents récents d'une organisation cliente : les 5 tickets les plus récents sous la forme { count, incidents }, chaque incident contenant id, titre, priorite, statut et created_at. Paramètre : organisation_id, l'UUID de l'organisation.",
+        "workflowId": {
+          "__rl": true,
+          "value": "8Cb00PIKTSUr1E1l",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/8Cb00PIKTSUr1E1l",
+          "cachedResultName": "[TOOL] Recherche Historique Organisation"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "organisation_id": "={{ $fromAI('organisation_id', 'UUID de la societe cliente dont on veut les incidents recents', 'string') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "organisation_id",
+              "displayName": "organisation_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "exclude_ticket_id",
+              "displayName": "exclude_ticket_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        8,
+        232
+      ],
+      "id": "735cf215-51a8-44be-ad33-357ec463df6b",
+      "name": "consulter_historique_organisation"
+    },
+    {
+      "parameters": {
+        "description": "Déclenche une escalade manuelle d'astreinte pour un ticket : notification Discord de la personne de garde et trace dans le registre d'audit workflow_logs. À utiliser uniquement pour un incident critique confirmé. Paramètres : ticket_id (UUID du ticket) et alert_message (message court pour la personne de garde).",
+        "workflowId": {
+          "__rl": true,
+          "value": "5s89n7aB1Kx4QMV2",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/5s89n7aB1Kx4QMV2",
+          "cachedResultName": "[SUB] Audit & Notification"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "idempotency_key": "={{ 'mcp:escalade:' + $fromAI('ticket_id', 'UUID du ticket a escalader', 'string') }}",
+            "workflow_name": "={{ $workflow.name }}",
+            "ticket_id": "={{ $fromAI('ticket_id', 'UUID du ticket a escalader', 'string') }}",
+            "statut": "success",
+            "details": "={{ { source: 'mcp_externe', outil: 'escalader_ticket_astreinte' } }}",
+            "alert_message": "={{ $fromAI('alert_message', 'Message court en francais pour la personne de garde : titre du ticket, priorite et motif de cette escalade, en 1 a 2 phrases', 'string') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "idempotency_key",
+              "displayName": "idempotency_key",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "workflow_name",
+              "displayName": "workflow_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "ticket_id",
+              "displayName": "ticket_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "statut",
+              "displayName": "statut",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "details",
+              "displayName": "details",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object"
+            },
+            {
+              "id": "alert_message",
+              "displayName": "alert_message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        136,
+        232
+      ],
+      "id": "3e05d7d1-19f1-4851-b47f-ad089d1ac9a8",
+      "name": "escalader_ticket_astreinte"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "consulter_historique_organisation": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "escalader_ticket_astreinte": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "b81h9mhCBdn9iaaN",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "749d14dd-0c5e-439f-bc8d-cde6f7f0a26e",
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "id": "QUsN3xJudH8sHpEF",
+  "tags": [],
+  "nodeGroups": []
+}

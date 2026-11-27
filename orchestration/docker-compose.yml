@@ -12,6 +12,12 @@ services:
     volumes:
       - n8n_data:/home/node/.n8n
 
+  tickets-mcp:
+    image: bytebase/dbhub:latest
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:8080"
+    command: ["--transport", "http", "--port", "8080", "--allowed-hosts", "tickets-mcp", "--dsn", "${TICKETS_READONLY_DB_URL}"]
+
 volumes:
   n8n_data:
- 
